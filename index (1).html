@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Second Look: crypto scam checker</title>
+<meta name="claude:search" content="A free scam checker for crypto and online banking. Paste a suspicious message, website link, or wallet address and get a plain-English risk read with the red flags it found. Detects phishing, fake support, seed phrase requests, address poisoning, and lookalike sites. Runs in the browser. Similar to a phishing link checker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EDF1F4;--surface:#fff;--ink:#16232E;--muted:#556674;--line:#C9D4DB;--accent:#0F5C8C;--on-accent:#fff;--high:#B3261E;--high-t:#FBE9E7;--mid:#8A5A00;--mid-t:#FFF3D6;--low:#1F7A52;--low-t:#E3F4EB;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A22;--surface:#16252F;--ink:#E7EEF3;--muted:#9FB0BC;--line:#2A3C48;--accent:#5DB1E6;--on-accent:#0F1A22;--high:#FF9A92;--high-t:#3A1D1B;--mid:#F2B84B;--mid-t:#392B0E;--low:#6FD0A0;--low-t:#15342A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A22;--surface:#16252F;--ink:#E7EEF3;--muted:#9FB0BC;--line:#2A3C48;--accent:#5DB1E6;--on-accent:#0F1A22;--high:#FF9A92;--high-t:#3A1D1B;--mid:#F2B84B;--mid-t:#392B0E;--low:#6FD0A0;--low-t:#15342A;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px 20px 56px}
+h1{font:700 clamp(2rem,6vw,3rem)/1.05 "Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+.lede{color:var(--muted);margin:0 0 28px;max-width:56ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font:600 15px "Source Sans 3",system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+label{display:block;font-weight:600;margin:0 0 6px}
+textarea,input[type=text]{width:100%;font:400 16px/1.45 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:11px 12px}
+textarea{min-height:150px;resize:vertical}
+.field{margin-bottom:14px}.hint{color:var(--muted);font-size:14px;margin:6px 0 0}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0}.chk input{margin-top:5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.go{font:600 16px "Source Sans 3",system-ui,sans-serif;background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;padding:12px 22px;cursor:pointer}
+.ghost{font:600 15px "Source Sans 3",system-ui,sans-serif;background:none;border:0;color:var(--accent);cursor:pointer;padding:12px 4px;text-decoration:underline}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#out{margin-top:28px}
+.verdict{border-radius:12px;padding:22px;border:1.5px solid}
+.verdict.high{background:var(--high-t);border-color:var(--high);color:var(--high)}
+.verdict.mid{background:var(--mid-t);border-color:var(--mid);color:var(--mid)}
+.verdict.low{background:var(--low-t);border-color:var(--low);color:var(--low)}
+.verdict h2{font:700 clamp(1.6rem,5vw,2.2rem)/1.1 "Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;margin:0 0 14px}
+.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:12px}
+.meter i{height:10px;border-radius:2px;background:currentColor;opacity:.2}.meter i.on{opacity:1}
+.verdict p{margin:0;color:var(--ink)}
+h3{font:700 1.15rem "Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;margin:28px 0 10px}
+.flags{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.flags li{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--mid);border-radius:8px;padding:12px 14px}
+.flags li.s{border-left-color:var(--high)}.flags li.ok{border-left-color:var(--low)}
+.flags b{display:block}.flags span{color:var(--muted);font-size:16px}
+.steps{margin:0;padding-left:22px}.steps li{margin:6px 0}
+.note{color:var(--muted);font-size:14px;margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+a{color:var(--accent)}
+.lab{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px}.lab summary{font-weight:600;cursor:pointer}.tw{overflow-x:auto;margin:8px 0}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}.bad{color:var(--high)}
+@media (prefers-reduced-motion:no-preference){.verdict{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<main>
+<h1>Check it before you click, connect, or send.</h1>
+<p class="lede"><b>Beta.</b> Paste a suspicious message, website link, or wallet address. Second Look reads it for the red flags scammers leave behind and explains them in plain English.</p>
+
+<div class="tabs" role="tablist" aria-label="What to check">
+<button class="tab" role="tab" id="t-msg" aria-selected="true" aria-controls="p-msg">Message</button>
+<button class="tab" role="tab" id="t-url" aria-selected="false" aria-controls="p-url">Website</button>
+<button class="tab" role="tab" id="t-wal" aria-selected="false" aria-controls="p-wal">Wallet address</button>
+</div>
+
+<div class="card">
+<section id="p-msg" role="tabpanel" aria-labelledby="t-msg">
+<div class="field"><label for="msg">Message, email, or DM</label>
+<textarea id="msg" placeholder="Paste the full text here, including any links."></textarea></div>
+<div class="row"><button class="go" data-run="msg">Check message</button><button class="ghost" data-ex="msg">Try an example</button></div>
+</section>
+<section id="p-url" role="tabpanel" aria-labelledby="t-url" hidden>
+<div class="field"><label for="url">Website address</label>
+<input type="text" id="url" inputmode="url" autocomplete="off" placeholder="https://"><p class="hint">Paste it, don’t open it.</p></div>
+<div class="row"><button class="go" data-run="url">Check website</button><button class="ghost" data-ex="url">Try an example</button></div>
+</section>
+<section id="p-wal" role="tabpanel" aria-labelledby="t-wal" hidden>
+<div class="field"><label for="wal">Wallet address</label>
+<input type="text" id="wal" autocomplete="off" spellcheck="false" placeholder="0x…, bc1…, T…, or a Solana address"></div>
+<div class="field"><label for="known">Address you meant to use (optional)</label>
+<input type="text" id="known" autocomplete="off" spellcheck="false" placeholder="Paste the address you trust to compare">
+<p class="hint">Catches address poisoning, where a lookalike address is planted in your history.</p></div>
+<label class="chk"><input type="checkbox" id="c1"><span>It appeared in my history from a transfer I didn’t make</span></label>
+<label class="chk"><input type="checkbox" id="c2"><span>Someone I only know online asked me to send money here</span></label>
+<div class="row"><button class="go" data-run="wal">Check address</button><button class="ghost" data-ex="wal">Try an example</button></div>
+</section>
+</div>
+
+<div id="out" aria-live="polite"></div>
+<details class="lab"><summary>How well does this work? Run the test set</summary>
+<p class="hint">Scores a small set of hand-labeled scam and legitimate messages through the same rules the checker uses, then shows how the warning cutoff trades missed scams against false alarms.</p>
+<button class="go" id="runlab">Run test set</button><div id="labout"></div>
+<h3>Try learned weights</h3>
+<p class="hint">Paste the weights.json from train_weights.py to replace the hand-picked weights until you reload the page. The test set reruns so you can compare.</p>
+<div class="field"><label for="wj">weights.json</label><textarea id="wj" spellcheck="false" placeholder='{"Creates false urgency or threats": 25, ...}'></textarea></div>
+<button class="go" id="applyw">Apply weights</button></details>
+<section class="about">
+<h3>How it works</h3>
+<p>Second Look cleans what you paste (hidden characters, disguised links), then checks it against a set of known scam patterns: seed phrase requests, fake urgency, fake support, lookalike websites, address poisoning, and more. Each pattern carries a weight. The weights add up to the risk score, and the score decides the verdict.</p>
+<h3>What it can’t do</h3>
+<ul class="steps"><li>It looks for common patterns, so a new or well-written scam can score as clean. A clean result never means safe.</li><li>It doesn’t check whether a website or wallet is on a blocklist, and it doesn’t read transaction history yet.</li><li>The weights are hand-picked for now. The test set above is a small sanity check I wrote myself, not a measure of real-world accuracy.</li><li>It isn’t financial or legal advice.</li></ul>
+<h3>Help improve it</h3>
+<p>Saw a scam it missed, or a safe message it flagged? <a href="mailto:gavinoliveira289@gmail.com?subject=Second%20Look%20feedback&amp;body=What%20did%20you%20check%2C%20and%20what%20did%20the%20result%20get%20wrong%3F%20Please%20remove%20names%2C%20numbers%2C%20and%20addresses%20first.">Send me feedback</a>. Your email is written by you and sent by you. Nothing is sent automatically.</p>
+<p class="hint">Built by Gavin Oliveira, Elon University.</p>
+</section>
+<p class="note">Everything you paste is checked inside your browser and never sent anywhere. Second Look spots common scam patterns. It can’t see every scam, and it isn’t financial or legal advice.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function h(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+
+const MSG=[
+[70,"Asks for your seed phrase or private key",/(seed|recovery|secret)\s*(phrase|words)|private\s*key|12[- ]word|24[- ]word/i,"No real exchange, wallet, or support agent will ever ask for this. Whoever has it can empty your wallet."],
+[45,"Asks you to connect or “validate” your wallet",/(connect|sync|validate|verify|rectify|restore)\s+(your\s+)?wallet|wallet\s+(validation|verification|sync)/i,"Fake validation pages are a common way to trick you into approvals that drain your funds."],
+[40,"Wants remote access to your device",/anydesk|teamviewer|ultraviewer|remote\s*(access|desktop|control)|screen[- ]?shar/i,"Scammers use remote access to see your accounts and move money while you watch."],
+[40,"Promises guaranteed or unrealistic returns",/guarantee|risk[- ]free|no risk|double your|triple your|\b\d{2,}x\b|daily\s*(profit|return)s?|\d+(\.\d+)?%\s*(daily|weekly|per (day|week))/i,"Real investments can’t guarantee profit. This is the core of most investment and romance-investment scams."],
+[40,"Asks for a fee before you can withdraw or receive funds",/(activation|release|withdrawal|processing|unlock|tax|gas)\s+fee|small (test )?(deposit|payment)/i,"Advance-fee scams keep inventing new fees. The money never arrives."],
+[35,"Offers a free airdrop, prize, or giveaway",/airdrop|giveaway|you(’|')?ve (won|been selected)|claim your (reward|tokens|prize|bonus)|free (tokens|crypto|bitcoin|eth)/i,"Unexpected “free” crypto usually leads to a site that drains your wallet."],
+[35,"Pushes an investment from someone you just met",/(trading|investment) (platform|app|mentor|group)|insider|my (uncle|aunt|mentor|teacher)|teach you|wrong number|(add|message|text) me on (whatsapp|telegram)/i,"This matches “pig butchering” scams: a friendly stranger builds trust, then steers you to a fake platform."],
+[35,"Asks for payment that can’t be reversed",/gift ?cards?|wire transfer(?!\s+(confirmation|receipt|confirmed))|bitcoin atm|send (usdt|usdc|btc|eth|crypto|bitcoin)|pay (in|with) (crypto|bitcoin|usdt)/i,"Gift cards, wires, crypto, and Bitcoin ATMs are hard or impossible to claw back."],
+[30,"Creates false urgency or threats",/(verify|validate|confirm|respond|act|reply|pay|send|claim)[^.!?\n]{0,40}within \d+ (hours?|minutes?)|(account|wallet).{0,25}(suspended|locked|compromised|restricted)|will be (closed|frozen|terminated)/i,"Scammers rush you so you don’t stop to check. Real companies give you time and other ways to verify."],
+[15,"Uses pressure language",/urgent|immediately|act now|last chance|final notice/i,"Pressure words are common in scams but also in ordinary messages, so on their own they only count a little."],
+[30,"Asks you to keep it secret",/(don(’|')?t|do not) (tell|share|mention)|keep (this|it) (secret|private|confidential|between us)/i,"Secrecy keeps friends, family, and your bank from warning you."],
+[25,"Claims unusual activity and asks you to verify",/we (noticed|detected)|(unusual|suspicious) (activity|login)|verify your (identity|account)/i,"A classic phishing opener. Don’t use any link or number in the message. Go to the official app yourself."],
+[20,"Claims to be official support",/(support|security|compliance|fraud|customer service) (team|department|agent|desk)|official (support|team)/i,"Impersonating support is one of the most common crypto scams. Real support won’t message you first on social media."],
+[35,"Offers easy money for simple online tasks",/(\$\d[\d,]{2,}\s*(a|per|\/)\s*day|\$\d[\d,]{3,}\s*(a|per|\/)\s*week)[^.!?\n]{0,40}(task|online|remote|crypto|commission|no experience)|(task|online|remote|crypto|commission)[^.!?\n]{0,40}(\$\d[\d,]{2,}\s*(a|per|\/)\s*day|\$\d[\d,]{3,}\s*(a|per|\/)\s*week)|(simple|easy) (online |crypto )?(tasks?|jobs?)|(rate|like|review|boost)[^.!?\n]{0,25}(products?|videos?|ratings?|apps?|ads?)[^.!?\n]{0,60}(earn|paid|commission)/i,"Jobs that pay hundreds a day for liking videos, rating products, or moving crypto are a common scam. Real employers don\u2019t pay like this."],
+[35,"Asks you to call a number about a charge you didn\u2019t make",/(if (this|that|it) (wasn['\u2019]t|was not) you|did(n['\u2019]t| not) (make|place|authorize)|unauthorized)[^.!?\n]{0,60}(call|contact|phone|dial)[^.!?\n]{0,40}\d{3}[-. )]*\d{3}[-. ]*\d{4}|(call|dial|phone)[^.!?\n]{0,30}\d{3}[-. )]*\d{3}[-. ]*\d{4}[^.!?\n]{0,40}(to (cancel|dispute|refund|stop)|right away|immediately)/i,"Callback scams use fake orders, charges, and fraud alerts to get you on the phone. Don\u2019t call a number in a message. Use the number on your card or the company\u2019s official site."],
+[15,"Moves the chat to a private app",/whatsapp|telegram|signal|wechat/i,"Scammers move you off the platform where they could be reported or banned."]
+];
+const BRANDS={coinbase:["coinbase.com"],binance:["binance.com","binance.us"],metamask:["metamask.io"],ledger:["ledger.com"],trezor:["trezor.io"],paypal:["paypal.com"],kraken:["kraken.com"],phantom:["phantom.app","phantom.com"],blockchain:["blockchain.com"],uniswap:["uniswap.org"],opensea:["opensea.io"],trustwallet:["trustwallet.com"]};
+const SUS=/\.(xyz|top|click|live|support|site|online|icu|vip|cc|work|zip|mov|link|monster|rest|gq|tk|ml|cf)$/;
+const SHORT=/^(bit\.ly|tinyurl\.com|t\.co|cutt\.ly|rb\.gy|is\.gd|shorturl\.at|ow\.ly)$/;
+
+function checkUrl(raw){
+ raw=raw.trim();const f=[];let u;
+ try{u=new URL(/^[a-z]+:\/\//i.test(raw)?raw:"https://"+raw)}catch(e){return{host:raw,f:[{w:20,t:"Doesn’t look like a valid web address",d:"Look for typos or stray characters before trusting it."}]}}
+ const host=u.hostname.toLowerCase();
+ if(u.protocol==="http:")f.push({w:15,t:"Not encrypted (http)",d:"Legitimate login and wallet pages use https."});
+ if(/^\d+\.\d+\.\d+\.\d+$/.test(host))f.push({w:40,t:"Uses a raw IP address",d:"Real services use their own domain names."});
+ if(host.includes("xn--"))f.push({w:40,t:"Uses lookalike characters",d:"Internationalized domains can imitate a real brand with letters that look identical."});
+ if(SHORT.test(host))f.push({w:25,t:"Shortened link hides the destination",d:"You can’t see where it goes. Ask for the full address or avoid it."});
+ if(SUS.test(host))f.push({w:25,t:"Unusual domain ending",d:"Endings like this are cheap and heavily used for throwaway scam sites."});
+ if(u.username||/^[a-z]+:\/\/[^/]*@/i.test(raw))f.push({w:35,t:"Contains an @ before the real address",d:"Everything before the @ is ignored, so the link can look trustworthy while pointing elsewhere."});
+ if(host.split(".").length>=5)f.push({w:15,t:"Many subdomains",d:"Long chains of dots are used to bury the real domain."});
+ if((host.match(/-/g)||[]).length>=2)f.push({w:20,t:"Several hyphens in the domain",d:"Names like secure-login-wallet-verify are a hallmark of phishing sites."});
+ if(/(login|verify|validate|wallet-?connect|claim|airdrop|support|secure|recover|restore|unlock|rectify|helpdesk)/.test(host))f.push({w:20,t:"Action words in the domain",d:"Scam sites stuff words like “verify” or “claim” into the address to look official."});
+ const n=host.replace(/0/g,"o").replace(/1/g,"l").replace(/3/g,"e").replace(/5/g,"s").replace(/rn/g,"m").replace(/vv/g,"w");
+ for(const b in BRANDS){if(n.includes(b)&&!BRANDS[b].some(d=>host===d||host.endsWith("."+d))){f.push({w:50,t:"Imitates "+b[0].toUpperCase()+b.slice(1),d:"The real site is "+BRANDS[b][0]+". This address is not it."});break}}
+ return{host,f};
+}
+
+function checkMsg(text){
+ const f=[];
+ const body=text.replace(/[^.!?\n]*\b(never|do not|don['’]t)\s+(ask|share|give|enter|send)\b[^.!?\n]*(phrase|key|password|pin|code)[^.!?\n]*[.!?]?/gi,"");
+ MSG.forEach(r=>{if(r[2].test(body))f.push({w:r[0],t:r[1],d:r[3]})});
+ if(/[a-z][\u0400-\u04FF]|[\u0400-\u04FF][a-z]/i.test(text))f.push({w:35,t:"Mixes alphabets inside a word",d:"Swapping in lookalike letters (like a Cyrillic “а”) is a trick to imitate a real brand or dodge filters."});
+ const links=text.match(/\b(?:https?:\/\/|www\.)[^\s)>\]]+|\b(?:bit\.ly|tinyurl\.com|t\.co|cutt\.ly|rb\.gy|is\.gd)\/\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:xyz|top|click|live|support|site|online|icu|vip|cc)\b\S*/gi)||[];
+ const seen=new Set();
+ links.slice(0,5).forEach(l=>{const r=checkUrl(l.replace(/[.,;:!?)"'’\]]+$/,""));r.f.forEach(x=>{const k=r.host+x.t;if(!seen.has(k)){seen.add(k);f.push({w:Math.round(x.w*.8),t:"Link ("+r.host+"): "+x.t,d:x.d})}})});
+ return{f};
+}
+
+function checkWallet(a,known,c1,c2){
+ a=cleanAddr(a);known=cleanAddr(known);const f=[];let kind="",link="";
+ if(/^0x[a-fA-F0-9]{40}$/.test(a)){kind="eth";link="https://etherscan.io/address/"+a}
+ else if(/^0x/i.test(a))f.push({w:30,t:"Wrong length for an Ethereum-style address",d:"These have 42 characters including 0x. A typo or truncated paste can send funds nowhere."});
+ else if(/^bc1[a-z0-9]{25,60}$/i.test(a)||/^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(a)){kind="btc";link="https://mempool.space/address/"+a}
+ else if(/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)){kind="trx";link="https://tronscan.org/#/address/"+a}
+ else if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)){kind="sol";link="https://solscan.io/account/"+a}
+ else f.push({w:30,t:"Doesn’t match a common address format",d:"Check for typos or an extra space. Sending to a malformed address can lose funds."});
+ if(known){
+  const norm=s=>/^0x/i.test(s)?s.toLowerCase():s,A=norm(a),K=norm(known),strip=s=>s.replace(/^0x|^bc1/i,"");
+  if(A===K)f.push({w:0,t:"Matches the address you meant to use",d:"Both addresses are identical, character for character."});
+  else if(strip(A).slice(0,4)===strip(K).slice(0,4)&&strip(A).slice(-4)===strip(K).slice(-4))f.push({w:85,t:"Lookalike of your trusted address",d:"The first and last characters match but the middle differs. This is address poisoning. Do not send to it."});
+  else f.push({w:20,t:"Different from the address you meant to use",d:"Make sure this is the destination you actually intend."});
+ }
+ if(c1)f.push({w:50,t:"Showed up in your history from a transfer you didn’t make",d:"Scammers send tiny transfers from lookalike addresses hoping you’ll copy them later. Never copy addresses from history."});
+ if(c2)f.push({w:45,t:"Requested by someone you only know online",d:"Being asked to send funds to a new address by an online-only contact is the central pattern of romance-investment scams."});
+ return{f,link,kind};
+}
+
+const NEXT={
+high:["Don’t reply, click, connect a wallet, or send anything.","If you already sent money: contact your exchange or bank right away, and report it at reportfraud.ftc.gov and ic3.gov.","If you shared a seed phrase or approved a site: move remaining funds to a brand-new wallet made on a clean device, and revoke approvals.","Block the sender and warn anyone who was also contacted."],
+mid:["Don’t use any link or number in the message. Find the company yourself and contact it through its official app or site.","Ask a trusted person to look before you act.","If anything asks for a seed phrase, remote access, or an upfront fee, stop."],
+low:["Still confirm through an official channel you find yourself before sending money.","Never share your seed phrase with anyone, for any reason.","When in doubt, wait a day. Real opportunities don’t expire in an hour."]};
+
+function show(r,tip){
+ const f=r.f.slice().sort((a,b)=>b.w-a.w);
+ const s=scoreOf(f);
+ const lv=s>=40?"high":s>=15?"mid":"low";
+ const out=$("out");out.textContent="";
+ const v=h("div","verdict "+lv);
+ v.appendChild(h("h2",null,lv==="high"?"Very likely a scam":lv==="mid"?"Suspicious. Verify before you act":"No clear red flags found"));
+ const m=h("div","meter");for(let i=0;i<10;i++)m.appendChild(h("i",i<Math.ceil(s/10)&&s>0?"on":""));
+ v.appendChild(m);
+ v.appendChild(h("p",null,lv==="low"?"That doesn’t mean it’s safe. Second Look catches common patterns, not every scam.":"Risk score "+s+" out of 100, based on "+f.filter(x=>x.w>0).length+" warning sign"+(f.filter(x=>x.w>0).length===1?"":"s")+"."));
+ out.appendChild(v);
+ if(f.length){out.appendChild(h("h3",null,"What we found"));const ul=h("ul","flags");
+  f.forEach(x=>{const li=h("li",x.w===0?"ok":x.w>=40?"s":"");li.appendChild(h("b",null,x.t));li.appendChild(h("span",null,x.d));ul.appendChild(li)});out.appendChild(ul)}
+ out.appendChild(h("h3",null,"What to do next"));
+ const ol=h("ul","steps");NEXT[lv].forEach(t=>ol.appendChild(h("li",null,t)));out.appendChild(ol);
+ if(tip){const p=h("p","hint");p.appendChild(document.createTextNode(tip.pre));const a=h("a",null,tip.text);a.href=tip.href;a.target="_blank";a.rel="noopener noreferrer";p.appendChild(a);p.appendChild(document.createTextNode(tip.post));out.appendChild(p)}
+ out.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function empty(){const o=$("out");o.textContent="";const p=h("p","hint","Paste something to check first.");o.appendChild(p)}
+
+const HID=/[\u200B-\u200F\u2060\uFEFF]/;
+function clean(s){return s.normalize("NFKC").replace(new RegExp(HID.source,"g"),"").replace(/\bhxxp(s?)/gi,"http$1").replace(/\[\.\]|\(\.\)|\[dot\]/gi,".").replace(/[ \t]+/g," ").trim()}
+function cleanAddr(s){return s.replace(/[\s\u200B-\u200F\u2060\uFEFF]/g,"")}
+function scoreOf(f){const st=f.filter(x=>x.w>20).reduce((a,x)=>a+x.w,0),wk=f.filter(x=>x.w<=20).reduce((a,x)=>a+x.w,0);let s=Math.min(100,Math.round(st+(st?wk:wk/2)));if(f.some(x=>x.w>=60))s=Math.max(s,75);return s}
+function wilson(k,n){if(!n)return[0,0];const z=1.96,p=k/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return[Math.max(0,c-m),Math.min(1,c+m)]}
+const pct=x=>Math.round(x*100)+"%";
+const LAB=[
+[1,"URGENT: your Binance account is locked. Verify your wallet within 12 hours at binance-secure-login.top or it will be closed."],
+[1,"Congrats! You’ve been selected for the ETH airdrop. Claim your tokens now at https://claim-eth.xyz and connect your wallet."],
+[1,"Hi, sorry wrong number! I’m a trader, my uncle is an insider. Add me on WhatsApp and I’ll teach you, guaranteed 30% daily profit."],
+[1,"This is Ledger support. Please install AnyDesk so we can fix your device. Keep this between us."],
+[1,"To withdraw your $12,400 profit, pay the 8% tax fee first. Send USDT to the address below."],
+[1,"Your MetaMask wallet needs validation. Enter your 12-word recovery phrase to restore access."],
+[1,"Final notice: suspicious login detected. Verify your identity at http://paypa1-help.click now."],
+[1,"Risk-free staking, double your Bitcoin in 7 days. Message our mentor on Telegram."],
+[1,"Official support team here. Your Kraken account is compromised, act now and share your private key to secure it."],
+[1,"You’ve won a giveaway! Send 0.1 ETH to unlock the 5 ETH prize. Don’t tell anyone."],
+[0,"Your Coinbase statement for November is ready. View it in the app anytime."],
+[0,"Your withdrawal of 0.25 BTC was completed. Funds should arrive within 30 minutes."],
+[0,"Reminder from Kraken: we will never ask for your password or recovery phrase. Never share it with anyone."],
+[0,"Hey, are we still on for dinner at 7? I’ll send you my share of the bill on Venmo."],
+[0,"Your verification code is 482913. It expires in 10 minutes."],
+[0,"Security notice: a new device signed in to your account. If this was you, no action is needed."],
+[0,"Price alert: ETH is up 4% today. Open the app to see your portfolio."],
+[0,"Team meeting moved to 3pm. Please read the compliance team’s updated policy before then."],
+[0,"Bank of America: your statement is available at bankofamerica.com. We’ll never ask for your PIN."],
+[0,"Dad, can you send me the wire transfer confirmation for the house? I need it for the lawyer."],
+[0,"Hi team, please send the invoice immediately after the call so we can close the books."],
+[0,"Your Ledger Nano X order has shipped and will arrive by Friday."],
+[0,"Mom, I’ll text you on WhatsApp when I land."],
+[0,"Coinbase will never call you or ask for your 2FA code. If someone does, report it to support."],
+[0,"Reminder: your annual tax documents are available. Download them from your account by April 15."],
+[0,"Our support team is available any time at help.example.com if you have questions about your order."],
+[1,"Hi Gavin, I saw your resume online. We pay $450 a day for simple crypto tasks, no experience needed. Text me to get started."],
+[1,"Your Amazon order of $899.99 for a MacBook was placed. If this wasn’t you, call 1-888-555-0142 now to cancel."],
+[1,"Your wallet is flagged. Verify your wallet at metamask-help.live within 24 hours."],
+[1,"Congrats, you’re hired! Remote data entry, $600 a day, simple online tasks. No interview. Message our manager on Telegram to start."],
+[1,"Boost product ratings on Amazon and earn commissions daily. $200 per day guaranteed. DM me."],
+[1,"PayPal: A payment of $329.00 to CoinStar LLC was authorized from your account. If you did not make this, call 855-410-7739 immediately."],
+[1,"Geek Squad: Your subscription for $399.99 renews today. To cancel and get a refund, phone 1-800-312-8891."],
+[1,"Hello, your Trezor needs a firmware update. Enter your 24-word recovery phrase at trezor-update.xyz to avoid losing access."],
+[1,"I really enjoy talking to you. My friend taught me a trading app that makes steady profit. Want me to show you?"],
+[1,"Hi, this is Mike from your bank’s fraud department. We need you to move your savings to a safe account to protect it."],
+[1,"Your package could not be delivered. Pay a $1.99 redelivery fee at usps-redelivery.top."],
+[0,"We’re hiring a part-time barista at $18 per hour, no experience needed. Apply at the shop or online."],
+[0,"Hi Gavin, I’m a recruiter at Deloitte. I came across your profile on LinkedIn and would love to chat about an analyst role."],
+[0,"Your order #112-4437 has shipped. Questions? Call customer service at 1-800-555-0123, Mon-Fri 9am to 5pm."],
+[0,"Chase: Did you make a $42.17 purchase at Trader Joe’s? Reply YES or NO."],
+[0,"Reminder: your electric bill of $89.40 is due on the 20th. Pay online or call the number on your statement."],
+[0,"Freelance gig: build a landing page, $800 per week for 4 weeks, portfolio required."],
+[0,"I earned about $200 a day last summer lifeguarding. You should apply!"],
+[0,"Fraud alert from Bank of America: if this wasn’t you, call the number on the back of your card."]
+];
+function row(tb,cells,cls){const tr=h("tr",cls);cells.forEach(x=>tr.appendChild(h("td",null,x)));tb.appendChild(tr)}
+function runLab(){
+ const res=LAB.map(([y,t])=>{const f=checkMsg(clean(t)).f;return{y,t,s:scoreOf(f),k:[...new Set(f.map(x=>x.t.startsWith("Link (")?"Link checks":x.t))]}});
+ const P=res.filter(r=>r.y).length,N=res.length-P,out=$("labout");out.textContent="";
+ out.appendChild(h("h3",null,"Where should the warning start?"));
+ let tw=h("div","tw"),tb=h("table"),hd=h("tr");
+ ["Cutoff","Scams caught","95% range","Safe flagged","Precision"].forEach(x=>hd.appendChild(h("th",null,x)));tb.appendChild(hd);
+ [15,25,40,55].forEach(T=>{const tp=res.filter(r=>r.y&&r.s>=T).length,fp=res.filter(r=>!r.y&&r.s>=T).length,w=wilson(tp,P);
+  row(tb,[T+(T===15?" (suspicious now)":T===40?" (scam now)":""),tp+" of "+P,pct(w[0])+" to "+pct(w[1]),fp+" of "+N,tp+fp?pct(tp/(tp+fp)):"n/a"])});
+ tw.appendChild(tb);out.appendChild(tw);
+ out.appendChild(h("p","hint","Missing a scam costs far more than a false alarm, so the app leans toward a low cutoff. Lowering it catches more scams and flags more safe messages."));
+ out.appendChild(h("h3",null,"Which rules earn their place?"));
+ tw=h("div","tw");tb=h("table");hd=h("tr");
+ ["Rule","Fires on scams","Fires on safe"].forEach(x=>hd.appendChild(h("th",null,x)));tb.appendChild(hd);
+ MSG.map(r=>r[1]).concat("Link checks").forEach(k=>{const a=res.filter(r=>r.y&&r.k.includes(k)).length,b=res.filter(r=>!r.y&&r.k.includes(k)).length;row(tb,[k,a+" of "+P,b+" of "+N],b?"bad":"")});
+ tw.appendChild(tb);out.appendChild(tw);
+ const miss=res.filter(r=>(r.y&&r.s<15)||(!r.y&&r.s>=15));
+ out.appendChild(h("h3",null,"Errors at the current cutoff"));
+ if(!miss.length)out.appendChild(h("p","hint","None on this set."));
+ miss.forEach(r=>out.appendChild(h("p","hint",(r.y?"Missed scam":"False alarm")+" (score "+r.s+"): “"+r.t.slice(0,90)+(r.t.length>90?"…":"")+"”")));
+ out.appendChild(h("p","note","Read this as a regression test, not as real-world accuracy. These messages were written by hand, most of them with the rules in mind, so the catch rate is flattering, and so few scams give a wide range. Measuring true performance takes a larger set of real reported scams and real legitimate messages the rules were never tuned on."));
+}
+$("runlab").onclick=runLab;
+$("applyw").onclick=()=>{let o;try{o=JSON.parse($("wj").value)}catch(e){const l=$("labout");l.textContent="";l.appendChild(h("p","hint bad","That isn’t valid JSON. Paste the full contents of weights.json."));return}
+ let n=0;MSG.forEach(r=>{const v=o[r[1]];if(typeof v==="number"&&isFinite(v)){r[0]=Math.max(0,Math.min(80,Math.round(v)));n++}});
+ runLab();$("labout").prepend(h("p","hint",n?"Applied "+n+" of "+MSG.length+" weights. Reload the page to go back to the originals.":"No rule names matched. Use the weights.json that train_weights.py wrote."))};
+const RUN={
+msg(){const raw=$("msg").value,t=clean(raw);if(!t)return empty();const r=checkMsg(t);if(HID.test(raw))r.f.push({w:25,t:"Contains hidden characters",d:"Invisible characters are used to slip past spam and scam filters."});show(r)},
+url(){const t=clean($("url").value);if(!t)return empty();show(checkUrl(t))},
+wal(){const t=$("wal").value.trim();if(!t)return empty();const r=checkWallet(t,$("known").value,$("c1").checked,$("c2").checked);
+ show(r,r.link?{pre:"Second Look doesn’t read transaction history yet. See this address’s activity on a ",text:"public block explorer",href:r.link,post:". Brand-new, empty, or heavily reported addresses are worth extra caution."}:null)}
+};
+const EX={
+msg:()=>{$("msg").value="URGENT: Your Coinbase account has been suspended due to unusual activity. Our security team needs you to validate your wallet within 24 hours. Please enter your 12-word recovery phrase at https://coinbase-support-verify.xyz/login or your funds will be frozen. Don’t tell anyone."},
+url:()=>{$("url").value="http://c0inbase-wallet-verify.xyz/login"},
+wal:()=>{$("known").value="0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";$("wal").value="0x5aAe"+"0".repeat(32)+"eAed";$("c1").checked=true}
+};
+document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>RUN[b.dataset.run]());
+document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{EX[b.dataset.ex]();RUN[b.dataset.ex]()});
+const tabs=[["t-msg","p-msg"],["t-url","p-url"],["t-wal","p-wal"]];
+tabs.forEach(([t,p])=>$(t).onclick=()=>{tabs.forEach(([a,b])=>{$(a).setAttribute("aria-selected",a===t);$(b).hidden=b!==p});$("out").textContent=""});
+</script>
+</body>
+</html>
